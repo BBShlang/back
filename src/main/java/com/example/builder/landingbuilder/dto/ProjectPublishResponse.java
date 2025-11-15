@@ -6,15 +6,15 @@ import lombok.NoArgsConstructor;
 
 /**
  * Ответ на публикацию проекта.
- * Бэкенд возвращает сгенерированные HTML и CSS,
- * чтобы фронт мог показать лендинг в браузере.
+ * Бэкенд возвращает сгенерированные HTML/CSS и публичный URL на GitHub Pages.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProjectPublishResponse {
 
-    private String status;  // "ok" при успешной публикации
+    private String status;  // "ok"
     private String html;    // готовый HTML лендинга
     private String css;     // готовый CSS (может быть пустой строкой)
+    private String url;     // публичный URL на GitHub Pages
 }

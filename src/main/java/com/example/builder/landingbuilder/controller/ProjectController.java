@@ -22,6 +22,7 @@ import com.example.builder.landingbuilder.model.Project;
 import com.example.builder.landingbuilder.model.User;
 import com.example.builder.landingbuilder.security.UserDetailsImpl;
 import com.example.builder.landingbuilder.service.ProjectService;
+import com.example.builder.landingbuilder.service.SitePublishService;
 import com.example.builder.landingbuilder.service.UserService;
 
 import jakarta.validation.Valid;
@@ -34,6 +35,7 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final UserService userService;
+    private final SitePublishService sitePublishService;
 
     private User getCurrentUser(Authentication auth) {
         if (auth != null && auth.getPrincipal() instanceof UserDetailsImpl userDetails) {
@@ -105,13 +107,14 @@ public class ProjectController {
 
     /**
      * ПУБЛИКАЦИЯ ПРОЕКТА:
-     *  - обновляет jsonData,
-     *  - вызывает Python-рендер,
-     *  - возвращает HTML и CSS, чтобы фронт мог показать лендинг в браузере.
+     *  - сохраняет jsonData,
+     *  - рендерит через Python в HTML+CSS,
+     *  - публикует через Node на GitHub Pages,
+     *  - возвращает HTML/CSS и публичный URL.
      *
      * POST /api/projects/{id}/publish
      * Body: { "jsonData": "..." }
-     * Response: { "status": "ok", "html": "...", "css": "..." }
+     * Response: { "status": "ok", "html": "...", "css": "...", "url": "https://..." }
      */
     @PostMapping("/{id}/publish")
     public ResponseEntity<ProjectPublishResponse> publishProject(
@@ -129,13 +132,23 @@ public class ProjectController {
             return ResponseEntity.status(403).build();
         }
 
-        // Обновляем jsonData и рендерим через Python
+        // 1. Рендерим jsonData в HTML+CSS через Python
         var renderResult = projectService.publishProject(project, request.getJsonData());
 
+        // 2. Публикуем сайт через Node-микросервис (GitHub Pages)
+        String siteName = "landing-" + project.getId();
+        String publicUrl = sitePublishService.publishSite(
+                renderResult.html(),
+                renderResult.css(),
+                siteName
+        );
+
+        // 3. Возвращаем HTML/CSS + URL на GitHub Pages
         ProjectPublishResponse response = new ProjectPublishResponse(
                 "ok",
                 renderResult.html(),
-                renderResult.css()
+                renderResult.css(),
+                publicUrl
         );
 
         return ResponseEntity.ok(response);

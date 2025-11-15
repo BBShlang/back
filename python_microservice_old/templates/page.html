@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ page_title }}</title>
+
+    {% macro render_element(element) %}
+        {% if element.type == "textnode" %}
+            {{ element.content }}
+        {% elif element.type == "tag" %}
+            <{{ element.tag }}{{ element.attributes }}>
+            {% for child in element.children %}
+                {{ render_element(child) }}
+            {% endfor %}
+            </{{ element.tag }}>
+        {% endif %}
+    {% endmacro %}
+
+</head>
+<body style="{{ body_style }}">
+    {% for element in elements %}
+        {{ render_element(element) }}
+    {% endfor %}
+</body>
+</html>
